@@ -1,0 +1,59 @@
+name: drift
+
+# Catches changes made by hand in the Claude Console (a member added, a role
+# raised, a rule enabled in another workspace) and opens an issue.
+on:
+  schedule:
+    - cron: "17 10 * * *" # daily, 05:17 Toronto (EST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    environment: terraform-plan
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+    env:
+      ARM_CLIENT_ID: ${{ vars.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.ARM_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: "true"
+      TFSTATE_RESOURCE_GROUP: ${{ vars.TFSTATE_RESOURCE_GROUP }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      TFSTATE_CONTAINER: ${{ vars.TFSTATE_CONTAINER }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+        with:
+          federation-rule-id: ${{ vars.CLAUDE_PLAN_RULE_ID }}
+          service-account-id: ${{ vars.CLAUDE_TERRAFORM_SERVICE_ACCOUNT_ID }}
+          organization-id: ${{ vars.CLAUDE_ORGANIZATION_ID }}
+      - name: Detect drift
+        id: drift
+        run: |
+          set +e
+          terraform plan -input=false -no-color -detailed-exitcode -lock-timeout=5m > plan.txt 2>&1
+          plan=$?
+          terraform plan -input=false -no-color -refresh-only -detailed-exitcode -lock-timeout=5m > refresh.txt 2>&1
+          refresh=$?
+          set -e
+          if [ $plan -eq 1 ] || [ $refresh -eq 1 ]; then echo "::error::terraform plan failed"; cat plan.txt refresh.txt; exit 1; fi
+          if [ $plan -eq 2 ] || [ $refresh -eq 2 ]; then echo "drift=true" >> "$GITHUB_OUTPUT"; else echo "drift=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Open or update drift issue
+        if: steps.drift.outputs.drift == 'true'
+        run: |
+          body=$(printf 'The live Claude organization no longer matches `access.yaml`.\n\nRun: %s/%s/actions/runs/%s\n\nResolve by reverting the manual change, or by updating `access.yaml` in a PR.\n\n```\n%s\n```' \
+            "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$(grep -E '^(Plan:|  # )' plan.txt refresh.txt | head -40)")
+          existing=$(gh issue list --label drift --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh label create drift --color B60205 --description "Live org differs from code" 2>/dev/null || true
+            gh issue create --title "Drift detected in the Claude organization" --label drift --body "$body"
+          fi

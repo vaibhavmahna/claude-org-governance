@@ -1,0 +1,70 @@
+name: Set up Terraform with keyless Claude and Azure auth
+description: >
+  Installs Terraform, exchanges the job's GitHub OIDC token for Claude access through a
+  Workload Identity Federation profile (no API key), and initializes the Azure state backend.
+
+inputs:
+  federation-rule-id:
+    description: Claude federation rule this job authenticates with (fdrl_...)
+    required: true
+  service-account-id:
+    description: Claude service account the rule targets (svac_...)
+    required: true
+  organization-id:
+    description: Claude organization ID (UUID)
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: "1.11.4"
+        terraform_wrapper: false
+
+    - name: Write Claude federation profile
+      shell: bash
+      env:
+        RULE_ID: ${{ inputs.federation-rule-id }}
+        SA_ID: ${{ inputs.service-account-id }}
+        ORG_ID: ${{ inputs.organization-id }}
+      run: |
+        set -euo pipefail
+        cfg="$RUNNER_TEMP/anthropic"
+        mkdir -p "$cfg/configs"
+        # GitHub issues a short-lived OIDC token for this job; audience must be the Claude API.
+        curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+          | jq -r .value > "$cfg/github-oidc.jwt"
+        chmod 600 "$cfg/github-oidc.jwt"
+        # Use a profile rather than federation env vars: terraform apply connects twice,
+        # and a GitHub token is accepted only once by default.
+        jq -n --arg rule "$RULE_ID" --arg sa "$SA_ID" --arg org "$ORG_ID" --arg tok "$cfg/github-oidc.jwt" '{
+          version: "1.0",
+          authentication: {
+            type: "oidc_federation",
+            federation_rule_id: $rule,
+            service_account_id: $sa,
+            identity_token: { source: "file", path: $tok }
+          },
+          organization_id: $org
+        }' > "$cfg/configs/terraform.json"
+        {
+          echo "ANTHROPIC_CONFIG_DIR=$cfg"
+          echo "ANTHROPIC_PROFILE=terraform"
+          echo "TF_VAR_organization_id=$ORG_ID"
+        } >> "$GITHUB_ENV"
+        # A key in the environment would override the profile: fail rather than use it.
+        if [ -n "${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}" ]; then
+          echo "::error::Remove ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN from this job; it must use federation."
+          exit 1
+        fi
+
+    - name: Terraform init (Azure backend over OIDC)
+      shell: bash
+      run: |
+        terraform init -input=false \
+          -backend-config="resource_group_name=$TFSTATE_RESOURCE_GROUP" \
+          -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT" \
+          -backend-config="container_name=$TFSTATE_CONTAINER" \
+          -backend-config="key=claude-org-governance.tfstate"

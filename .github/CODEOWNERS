@@ -1,0 +1,4 @@
+# Access changes and pipeline changes need an owner's review.
+/access.yaml        @vaibhavmahna
+/.github/           @vaibhavmahna
+*.tf                @vaibhavmahna

@@ -1,0 +1,49 @@
+# Single source of truth for who can use Claude, in which workspace, and with what role.
+#
+# Every change is a pull request:
+#   PR opened   -> policy check + terraform plan posted to the PR
+#   PR merged   -> terraform apply, after an approver signs off in the "production" environment
+#   every night -> drift check against the live organization
+#
+# Find user IDs in the Claude Console (Settings -> Members) or with the ant CLI.
+# Roles: workspace_user | workspace_restricted_developer | workspace_developer | workspace_admin
+# (workspace_billing can't be granted through the API.)
+
+workspaces:
+  platform-dev:
+    description: Platform engineering sandbox for building and testing Claude integrations
+    owner: vaibhav.mahna
+    members:
+      - name: Vaibhav Mahna
+        email: vaibhavmahna56@gmail.com
+        user_id: user_REPLACE_WITH_REAL_ID
+        role: workspace_admin
+    service_accounts:
+      rag-platform-ci:
+        description: CI for the Private RAG Platform; runs evals against Claude
+        role: workspace_developer
+        github:
+          repository: vaibhavmahna/private-rag-platform
+          repository_id: 0        # numeric ID: gh api repos/OWNER/REPO --jq .id
+          repository_owner_id: 0  # numeric ID: gh api users/OWNER --jq .id
+          ref: refs/heads/main
+          scope: workspace:developer
+
+  platform-prod:
+    description: Production inference for internal tools; no interactive developers
+    owner: vaibhav.mahna
+    members:
+      - name: Vaibhav Mahna
+        email: vaibhavmahna56@gmail.com
+        user_id: user_REPLACE_WITH_REAL_ID
+        role: workspace_admin
+    service_accounts:
+      rag-platform-prod:
+        description: Production workload for the Private RAG Platform (inference only)
+        role: workspace_user
+        github:
+          repository: vaibhavmahna/private-rag-platform
+          repository_id: 0
+          repository_owner_id: 0
+          ref: refs/heads/main
+          scope: workspace:inference

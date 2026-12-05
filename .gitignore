@@ -1,0 +1,14 @@
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+plan.txt
+refresh.txt
+crash.log
+provider.log
+*.tfvars
+!example.tfvars
+__pycache__/
+.pytest_cache/
+.ruff_cache/
