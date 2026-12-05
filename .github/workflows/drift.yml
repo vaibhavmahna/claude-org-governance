@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   drift:
+    # Skipped until bootstrap sets the repository variables (docs/bootstrap.md).
+    if: vars.CLAUDE_ORGANIZATION_ID != ''
     runs-on: ubuntu-latest
     environment: terraform-plan
     permissions:

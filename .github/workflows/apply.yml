@@ -20,6 +20,8 @@ concurrency:
 jobs:
   apply:
     name: Apply to the Claude organization
+    # Skipped until bootstrap sets the repository variables (docs/bootstrap.md).
+    if: vars.CLAUDE_ORGANIZATION_ID != ''
     runs-on: ubuntu-latest
     # Required reviewers on this environment are the human approval gate, and the
     # apply federation rule only matches tokens issued for this environment.

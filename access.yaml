@@ -24,8 +24,8 @@ workspaces:
         role: workspace_developer
         github:
           repository: vaibhavmahna/private-rag-platform
-          repository_id: 0        # numeric ID: gh api repos/OWNER/REPO --jq .id
-          repository_owner_id: 0  # numeric ID: gh api users/OWNER --jq .id
+          repository_id: 0        # set once private-rag-platform exists: gh api repos/OWNER/REPO --jq .id
+          repository_owner_id: 314087333  # numeric ID: gh api users/OWNER --jq .id
           ref: refs/heads/main
           scope: workspace:developer
 
@@ -43,7 +43,7 @@ workspaces:
         role: workspace_user
         github:
           repository: vaibhavmahna/private-rag-platform
-          repository_id: 0
-          repository_owner_id: 0
+          repository_id: 0        # set once private-rag-platform exists
+          repository_owner_id: 314087333
           ref: refs/heads/main
           scope: workspace:inference

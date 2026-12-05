@@ -1,7 +1,9 @@
-name: pull-request
+name: ci
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
 
 permissions:
@@ -22,7 +24,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
       - name: Access policy (access.yaml)
-        run: python scripts/check_access.py access.yaml
+        # Until the org is bootstrapped (no CLAUDE_ORGANIZATION_ID variable), the repo holds
+        # example data, so placeholder IDs are allowed. Once live, every check is strict.
+        run: python scripts/check_access.py access.yaml ${{ vars.CLAUDE_ORGANIZATION_ID == '' && '--allow-placeholders' || '' }}
       - name: Policy unit tests
         run: pytest -q
       - name: Lint
@@ -44,6 +48,7 @@ jobs:
   plan:
     name: Plan against the live organization
     needs: policy
+    if: github.event_name == 'pull_request' && vars.CLAUDE_ORGANIZATION_ID != ''
     runs-on: ubuntu-latest
     # Matched by the plan federation rule's `environment` claim.
     environment: terraform-plan

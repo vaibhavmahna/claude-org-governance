@@ -56,7 +56,7 @@ main.tf                     Reads access.yaml; GitHub federation issuer; one mod
 modules/workspace/          Workspace, members, service accounts, federation rules
 scripts/check_access.py     Access policy checks
 tests/                      Unit tests for every policy rule
-.github/workflows/          pull-request (policy + plan), apply (approved), drift (nightly)
+.github/workflows/          ci (policy, validate, plan on PRs), apply (approved), drift (nightly)
 .github/actions/setup/      Terraform + keyless Claude auth + Azure state backend
 .mcp.json, CLAUDE.md        Claude Code + Terraform MCP server setup and rules
 docs/                       Bootstrap, runbook, threat model
