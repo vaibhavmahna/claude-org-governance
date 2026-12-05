@@ -31,6 +31,17 @@ flowchart LR
     H --> I[Nightly drift check<br/>opens an issue on drift]
 ```
 
+## Proven in a live organization
+
+This template runs a real Claude organization from a private copy (`access.yaml` there lists real people). The first full cycle, end to end:
+
+1. A PR changed `access.yaml`; CI ran the policy checks and a keyless `terraform plan` against the live org.
+2. After merge, the `apply` job waited for a human approval on the `production` environment.
+3. Apply result: `2 imported, 0 added, 0 changed, 0 destroyed`, followed by a clean `No changes` check.
+4. The nightly drift job ran clean; no Claude API key or Azure storage key was used at any step.
+
+**Lesson learned:** organization admins are automatically granted `workspace_admin` on every new workspace. Without importing those memberships, the next plan tries to create a membership that already exists. [`docs/bootstrap.md`](docs/bootstrap.md) covers the import.
+
 ## Guardrails
 
 **Access policy** (`scripts/check_access.py`, enforced on every PR):

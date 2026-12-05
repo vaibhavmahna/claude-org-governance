@@ -13,6 +13,10 @@ inputs:
   organization-id:
     description: Claude organization ID (UUID)
     required: true
+  github-issuer-id:
+    description: Optional existing GitHub federation issuer ID (fdis_...) created during bootstrap
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -28,8 +32,14 @@ runs:
         RULE_ID: ${{ inputs.federation-rule-id }}
         SA_ID: ${{ inputs.service-account-id }}
         ORG_ID: ${{ inputs.organization-id }}
+        GITHUB_ISSUER_ID: ${{ inputs.github-issuer-id }}
       run: |
         set -euo pipefail
+        # A key in the environment would override the profile: fail before requesting OIDC.
+        if [ -n "${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}" ]; then
+          echo "::error::Remove ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN from this job; it must use federation."
+          exit 1
+        fi
         cfg="$RUNNER_TEMP/anthropic"
         mkdir -p "$cfg/configs"
         # GitHub issues a short-lived OIDC token for this job; audience must be the Claude API.
@@ -53,12 +63,10 @@ runs:
           echo "ANTHROPIC_CONFIG_DIR=$cfg"
           echo "ANTHROPIC_PROFILE=terraform"
           echo "TF_VAR_organization_id=$ORG_ID"
+          if [ -n "$GITHUB_ISSUER_ID" ]; then
+            echo "TF_VAR_existing_github_issuer_id=$GITHUB_ISSUER_ID"
+          fi
         } >> "$GITHUB_ENV"
-        # A key in the environment would override the profile: fail rather than use it.
-        if [ -n "${ANTHROPIC_API_KEY:-}${ANTHROPIC_AUTH_TOKEN:-}" ]; then
-          echo "::error::Remove ANTHROPIC_API_KEY/ANTHROPIC_AUTH_TOKEN from this job; it must use federation."
-          exit 1
-        fi
 
     - name: Terraform init (Azure backend over OIDC)
       shell: bash

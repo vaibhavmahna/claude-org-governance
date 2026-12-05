@@ -42,12 +42,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pyyaml && python scripts/check_access.py access.yaml
+      - run: pip install pyyaml==6.0.2 && python scripts/check_access.py access.yaml
       - uses: ./.github/actions/setup
         with:
           federation-rule-id: ${{ vars.CLAUDE_APPLY_RULE_ID }}
           service-account-id: ${{ vars.CLAUDE_TERRAFORM_SERVICE_ACCOUNT_ID }}
           organization-id: ${{ vars.CLAUDE_ORGANIZATION_ID }}
+          github-issuer-id: ${{ vars.CLAUDE_GITHUB_ISSUER_ID }}
       # The saved plan can hold sensitive values: it stays on the runner and is never uploaded.
       - run: terraform plan -input=false -lock-timeout=5m -out=tfplan
       - run: terraform apply -input=false tfplan

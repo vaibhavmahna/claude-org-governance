@@ -1,4 +1,7 @@
-# Access changes and pipeline changes need an owner's review.
+# Access changes, policy checks, and pipeline changes need an owner's review.
 /access.yaml        @vaibhavmahna
 /.github/           @vaibhavmahna
+/scripts/           @vaibhavmahna
+/CLAUDE.md          @vaibhavmahna
+/.mcp.json          @vaibhavmahna
 *.tf                @vaibhavmahna

@@ -6,7 +6,7 @@ import pytest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from check_access import check
+from check_access import check, main
 
 GOOD = {
     "workspaces": {
@@ -99,6 +99,8 @@ def test_repo_access_yaml_is_valid_with_placeholders():
         (lambda d: d["workspaces"]["team-dev"]["service_accounts"]["ci"]["github"].update(scope="org:admin"), "github.scope"),
         (lambda d: d["workspaces"]["team-prod"]["service_accounts"]["app"]["github"].update(scope="workspace:developer"), "inference only"),
         (lambda d: d["workspaces"]["team-dev"]["service_accounts"]["ci"]["github"].update(repository_id=0), "numeric GitHub ID"),
+        (lambda d: d["workspaces"]["team-dev"]["service_accounts"]["ci"]["github"].update(repository_id="123"), "numeric GitHub ID"),
+        (lambda d: d["workspaces"]["team-dev"]["service_accounts"]["ci"]["github"].update(repository_owner_id=True), "numeric GitHub ID"),
         (lambda d: d["workspaces"]["team-dev"]["service_accounts"]["ci"]["github"].update(repository="not a repo"), "OWNER/REPO"),
     ],
 )
@@ -109,3 +111,9 @@ def test_violations_are_caught(change, expected):
 
 def test_empty_document():
     assert check({}) and check(None)
+
+
+def test_cli_flag_without_path(monkeypatch):
+    repo_root = Path(__file__).resolve().parents[1]
+    monkeypatch.chdir(repo_root)
+    assert main(["check_access.py", "--allow-placeholders"]) == 0

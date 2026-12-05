@@ -48,7 +48,7 @@ jobs:
   plan:
     name: Plan against the live organization
     needs: policy
-    if: github.event_name == 'pull_request' && vars.CLAUDE_ORGANIZATION_ID != ''
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.CLAUDE_ORGANIZATION_ID != ''
     runs-on: ubuntu-latest
     # Matched by the plan federation rule's `environment` claim.
     environment: terraform-plan
@@ -70,6 +70,7 @@ jobs:
           federation-rule-id: ${{ vars.CLAUDE_PLAN_RULE_ID }}
           service-account-id: ${{ vars.CLAUDE_TERRAFORM_SERVICE_ACCOUNT_ID }}
           organization-id: ${{ vars.CLAUDE_ORGANIZATION_ID }}
+          github-issuer-id: ${{ vars.CLAUDE_GITHUB_ISSUER_ID }}
       - name: terraform plan
         run: |
           set -o pipefail
@@ -77,9 +78,11 @@ jobs:
       - name: Plan summary
         if: always()
         run: |
-          {
-            echo "### Terraform plan"
-            echo '```'
-            grep -E '^(Plan:|No changes|  # )' plan.txt || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f plan.txt ]; then
+            {
+              echo "### Terraform plan"
+              echo '```'
+              grep -E '^(Plan:|No changes|  # )' plan.txt || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi

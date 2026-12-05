@@ -10,6 +10,7 @@ Exit code 0 = compliant, 1 = violations found.
 
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -61,9 +62,10 @@ def check(doc: dict, allow_placeholders: bool = False) -> list[str]:
             placeholder = allow_placeholders and "REPLACE" in uid
             if uid and not USER_ID.match(uid) and not placeholder:
                 errors.append(f"{who}: user_id must look like user_...")
-            if uid in seen_users:
-                errors.append(f"{who}: user listed twice in the same workspace")
-            seen_users.add(uid)
+            if uid:
+                if uid in seen_users:
+                    errors.append(f"{who}: user listed twice in the same workspace")
+                seen_users.add(uid)
             if m.get("email") and not EMAIL.match(m["email"]):
                 errors.append(f"{who}: email is not valid")
             role = m.get("role")
@@ -106,8 +108,10 @@ def check(doc: dict, allow_placeholders: bool = False) -> list[str]:
                 errors.append(f"{who}: github.repository must be OWNER/REPO")
             for field in ("repository_id", "repository_owner_id"):
                 val = gh.get(field)
-                if isinstance(val, int) and val <= 0 and not allow_placeholders:
-                    errors.append(f"{who}: github.{field} must be the numeric GitHub ID, not {val}")
+                if val in (None, ""):
+                    continue
+                if isinstance(val, bool) or not isinstance(val, int) or (val <= 0 and not allow_placeholders):
+                    errors.append(f"{who}: github.{field} must be a positive numeric GitHub ID, not {val!r}")
             ref = str(gh.get("ref", ""))
             if ref and not (ref == "refs/heads/main" or ref.startswith("refs/tags/")):
                 errors.append(f"{who}: github.ref must be refs/heads/main or a tag, so feature branches can't act")
@@ -121,14 +125,17 @@ def check(doc: dict, allow_placeholders: bool = False) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    path = Path(argv[1]) if len(argv) > 1 else Path("access.yaml")
-    allow_placeholders = "--allow-placeholders" in argv
+    parser = argparse.ArgumentParser(description="Validate access.yaml against organization access policy.")
+    parser.add_argument("path", nargs="?", default="access.yaml", type=Path, help="Path to access.yaml")
+    parser.add_argument("--allow-placeholders", action="store_true", help="Allow placeholder user and repository IDs")
+    args = parser.parse_args(argv[1:])
+    path: Path = args.path
     try:
         doc = yaml.safe_load(path.read_text())
     except (OSError, yaml.YAMLError) as exc:
         print(f"::error file={path}::cannot read {path}: {exc}")
         return 1
-    errors = check(doc, allow_placeholders=allow_placeholders)
+    errors = check(doc, allow_placeholders=args.allow_placeholders)
     for e in errors:
         print(f"::error file={path}::{e}")
     if errors:

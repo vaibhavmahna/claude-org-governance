@@ -13,7 +13,7 @@ terraform {
 
   # State holds the org layout and member emails: keep it in an encrypted,
   # versioned, access-controlled backend with locking. Values come from
-  # -backend-config at init time (see .github/actions/terraform-init).
+  # -backend-config at init time (see .github/actions/setup).
   backend "azurerm" {
     use_oidc         = true
     use_azuread_auth = true

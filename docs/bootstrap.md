@@ -52,14 +52,15 @@ az storage container create -n tfstate --account-name <unique name> --auth-mode 
 | `CLAUDE_TERRAFORM_SERVICE_ACCOUNT_ID` | `svac_...` |
 | `CLAUDE_PLAN_RULE_ID` | `fdrl_...` (governance-plan) |
 | `CLAUDE_APPLY_RULE_ID` | `fdrl_...` (governance-apply) |
+| `CLAUDE_GITHUB_ISSUER_ID` | `fdis_...` (optional; set if the Console wizard already created the GitHub issuer) |
 | `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | Entra app and subscription |
 | `TFSTATE_RESOURCE_GROUP`, `TFSTATE_STORAGE_ACCOUNT`, `TFSTATE_CONTAINER` | State location |
 
-**Branch protection on `main`:** require PRs, CODEOWNERS review and the `policy` and `plan` checks.
+**Branch protection on `main`:** require PRs, CODEOWNERS review, and the `Policy, tests and static checks` check (plus `Plan against the live organization` once `CLAUDE_ORGANIZATION_ID` is set).
 
 ## 5. First run
 
-1. Set `existing_github_issuer_id` (in a `terraform.tfvars` kept out of git, or as `TF_VAR_existing_github_issuer_id` in the workflows).
+1. Set `CLAUDE_GITHUB_ISSUER_ID` in repository variables (and `existing_github_issuer_id` in a local `terraform.tfvars` kept out of git) if the Console wizard already created the GitHub issuer.
 2. Import anything that already exists instead of recreating it, for example a workspace:
 
    ```hcl
@@ -69,5 +70,15 @@ az storage container create -n tfstate --account-name <unique name> --auth-mode 
    }
    ```
 
-3. Open a PR with real data in `access.yaml`, review the plan, merge, approve the apply.
-4. Commit the `.terraform.lock.hcl` that `terraform init` creates.
+3. Organization admins are automatically made `workspace_admin` on every new workspace. After the first apply creates a workspace, import those memberships so the next plan doesn't try to create them again:
+
+   ```hcl
+   import {
+     to = module.workspace["platform-dev"].anthropic_workspace_member.this["user_..."]
+     id = "wrkspc_.../user_..."
+   }
+   ```
+
+   Delete the import blocks once they have been applied.
+4. Open a PR with real data in `access.yaml`, review the plan, merge, approve the apply.
+5. Commit the `.terraform.lock.hcl` that `terraform init` creates.
