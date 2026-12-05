@@ -15,14 +15,14 @@ Create one service account, `terraform-governance`, with organization admin righ
 
 | Rule | Extra claim to match | Scope | Used by |
 | --- | --- | --- | --- |
-| `governance-plan` | `environment` = `terraform-plan` | `org:admin` | pull-request and drift workflows |
+| `governance-plan` | `environment` = `terraform-plan` | `org:admin` | ci and drift workflows |
 | `governance-apply` | `environment` = `production` | `org:admin` | apply workflow |
 
 Get the numeric IDs with `gh api repos/OWNER/REPO --jq .id` and `gh api users/OWNER --jq .id`.
 
 Note the IDs of the service account (`svac_...`), both rules (`fdrl_...`) and the GitHub issuer. Pass the issuer ID to Terraform as `existing_github_issuer_id`, so Terraform doesn't try to create a second GitHub issuer.
 
-> **Why two rules:** both can manage the org, because there is no read-only org scope for planning. Splitting them means a token is only good for apply when GitHub issued it to a job in the `production` environment, which requires a reviewer. The pull-request workflow runs only for PRs from this repository (GitHub doesn't issue OIDC tokens to forks), and CODEOWNERS covers `.github/`, so a PR can't quietly change what the plan job runs.
+> **Why two rules:** both can manage the org, because there is no read-only org scope for planning. Splitting them means a token is only good for apply when GitHub issued it to a job in the `production` environment, which requires a reviewer. The plan job runs only for PRs from this repository (GitHub doesn't issue OIDC tokens to forks), and CODEOWNERS covers `.github/`, so a PR can't quietly change what the plan job runs.
 
 ## 3. Terraform state (Azure)
 

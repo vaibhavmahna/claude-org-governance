@@ -1,5 +1,7 @@
 # Claude Org Governance as Code
 
+[![ci](https://github.com/vaibhavmahna/claude-org-governance/actions/workflows/ci.yml/badge.svg)](https://github.com/vaibhavmahna/claude-org-governance/actions/workflows/ci.yml)
+
 Manage who can use Claude, where, and with what permissions, the same way you manage cloud infrastructure: in Git, through pull requests, with policy checks, human approval and drift detection.
 
 Built on Anthropic's official Terraform provider ([`anthropics/anthropic`](https://platform.claude.com/docs/en/cli-sdks-libraries/sdks/terraform), public beta) and Workload Identity Federation, so **no Claude API key exists anywhere** in this setup.
