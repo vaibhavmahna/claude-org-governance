@@ -68,6 +68,25 @@ flowchart LR
 
 **AI-assisted authoring:** Claude Code edits this repo using the [Terraform MCP server](https://github.com/hashicorp/terraform-mcp-server) (`.mcp.json`) for current provider docs, under the rules in [`CLAUDE.md`](CLAUDE.md): it never applies, never reads state, never adds secrets.
 
+## Example: a change that gets rejected
+
+A pull request tries to give the production workload developer access:
+
+```diff
+   rag-platform-prod:
+-    scope: workspace:inference
++    scope: workspace:developer
+```
+
+The policy check fails the pull request before Terraform runs:
+
+```console
+$ python scripts/check_access.py access.yaml --allow-placeholders
+::error file=access.yaml::workspace 'platform-prod' service account 'rag-platform-prod': production workloads get workspace:inference only
+
+1 policy violation(s) in access.yaml
+```
+
 ## Repository layout
 
 ```
