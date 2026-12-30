@@ -8,6 +8,24 @@ Built on Anthropic's official Terraform provider ([`anthropics/anthropic`](https
 
 > Lab and portfolio project by [Vaibhav Mahna](https://vaibhavmahna.com). The `access.yaml` in this repo is example data. For a real organization, keep the repo private: it lists people and roles.
 
+## Highlights
+
+- **No API keys:** GitHub Actions authenticates with short-lived tokens
+- **Policy as code:** every access rule is unit tested and checked on each PR
+- **Human approval:** nothing is applied without review
+- **Drift detection:** nightly check for changes made outside Git
+
+## Proven in a live organization
+
+This template runs a real Claude organization from a private copy (`access.yaml` there lists real people). The first full cycle, end to end:
+
+1. A PR changed `access.yaml`; CI ran the policy checks and a keyless `terraform plan` against the live org.
+2. After merge, the `apply` job waited for a human approval on the `production` environment.
+3. Apply result: `2 imported, 0 added, 0 changed, 0 destroyed`, followed by a clean `No changes` check.
+4. The nightly drift job ran clean; no Claude API key or Azure storage key was used at any step.
+
+**Lesson learned:** organization admins are automatically granted `workspace_admin` on every new workspace. Without importing those memberships, the next plan tries to create a membership that already exists. [`docs/bootstrap.md`](docs/bootstrap.md) covers the import.
+
 ## What it manages
 
 | Resource | Purpose |
@@ -30,17 +48,6 @@ flowchart LR
     G --> H[terraform apply]
     H --> I[Nightly drift check<br/>opens an issue on drift]
 ```
-
-## Proven in a live organization
-
-This template runs a real Claude organization from a private copy (`access.yaml` there lists real people). The first full cycle, end to end:
-
-1. A PR changed `access.yaml`; CI ran the policy checks and a keyless `terraform plan` against the live org.
-2. After merge, the `apply` job waited for a human approval on the `production` environment.
-3. Apply result: `2 imported, 0 added, 0 changed, 0 destroyed`, followed by a clean `No changes` check.
-4. The nightly drift job ran clean; no Claude API key or Azure storage key was used at any step.
-
-**Lesson learned:** organization admins are automatically granted `workspace_admin` on every new workspace. Without importing those memberships, the next plan tries to create a membership that already exists. [`docs/bootstrap.md`](docs/bootstrap.md) covers the import.
 
 ## Guardrails
 
@@ -97,4 +104,4 @@ Running a real plan locally needs `ant auth login --profile admin --scope org:ad
 
 ## Status
 
-The provider is in beta. Commit `.terraform.lock.hcl` after the first `terraform init` so upgrades are deliberate. Some organization features, such as customer-managed keys and compliance settings, may need an enterprise plan; they are on the [roadmap](docs/runbook.md#roadmap), not in the code.
+The provider is in beta, so pin it by committing `.terraform.lock.hcl` in your own copy. Some organization features, such as customer-managed keys and compliance settings, may need an enterprise plan; they are on the [roadmap](docs/runbook.md#roadmap), not in the code.
